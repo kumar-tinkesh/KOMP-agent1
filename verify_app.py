@@ -1,15 +1,19 @@
 import os
 import sys
 
-# Ensure the local workspace packages can be imported
-sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+# Ensure the local workspace packages (including app/ directory for backend) can be imported
+workspace_dir = os.path.dirname(os.path.abspath(__file__))
+app_dir = os.path.join(workspace_dir, "app")
+if app_dir not in sys.path:
+    sys.path.insert(0, app_dir)
+if workspace_dir not in sys.path:
+    sys.path.insert(0, workspace_dir)
 
 # pyrefly: ignore [missing-import]
-from src.Models import database, models
+from backend.src.Models import database, models
 # pyrefly: ignore [missing-import]
-# pyrefly: ignore [missing-import]
-from src.Security import security
-from src.services import client_service
+from backend.src.Security import security
+from backend.src.services import client_service
 
 
 def run_tests():
@@ -140,7 +144,7 @@ def run_tests():
         # Test 9: Content extraction validation
         print("[9/9] Test: Content extraction from various attachments...")
         import io
-        from src.services.email_service import extract_text_from_attachment
+        from backend.src.services.email_service_utils import extract_text_from_attachment
         
         # Test txt
         txt_bytes = b"Hello, this is a plain text file."

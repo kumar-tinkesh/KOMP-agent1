@@ -14,4 +14,8 @@ wheels/
 
 # Logs
 logs/
-fastapi_app/logs/
+backend/logs/
+
+# Database files
+mail.db
+test_mail.db

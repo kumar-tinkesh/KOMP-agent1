@@ -1,7 +1,11 @@
+[build-system]
+requires = ["setuptools>=61.0"]
+build-backend = "setuptools.build_meta"
+
 [project]
 name = "1stagent"
 version = "0.1.0"
-description = "Add your description here"
+description = "Multi-Tenant IMAP Email Manager"
 readme = "README.md"
 requires-python = ">=3.12"
 dependencies = [
@@ -12,8 +16,12 @@ dependencies = [
     "openpyxl>=3.1.0",
     "xlrd>=2.0.1",
     "fastapi>=0.110.0",
-    "uvicorn>=0.28.0",
+    "uvicorn[standard]>=0.28.0",
     "loguru>=0.7.0",
     "python-multipart>=0.0.7",
 ]
+
+[tool.setuptools.packages.find]
+where = ["app"]
+
 

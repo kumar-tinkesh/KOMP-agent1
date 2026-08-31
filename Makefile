@@ -9,16 +9,19 @@ else
     PIP = $(VENV_BIN)/pip
 endif
 
-.PHONY: all setup run test clean help
+.PHONY: all setup run test dev web-setup web-dev clean help
 
 all: help
 
 help:
 	@echo "Available commands:"
-	@echo "  make setup   - Create virtual environment and install dependencies (uses 'uv' if available)"
-	@echo "  make run     - Run the main CLI application"
-	@echo "  make test    - Run the system verification test suite"
-	@echo "  make clean   - Remove virtual environment, temporary database, and cached files"
+	@echo "  make setup     - Create virtual environment and install backend dependencies"
+	@echo "  make run       - Run the main CLI application"
+	@echo "  make dev       - Start backend API development server (uvicorn)"
+	@echo "  make test      - Run the system verification test suite"
+	@echo "  make web-setup - Install frontend Vue.js dependencies (npm install)"
+	@echo "  make web-dev   - Start frontend Vue.js development server (npm run dev)"
+	@echo "  make clean     - Remove virtual environment, temporary database, and cached files"
 
 setup:
 	@if command -v uv >/dev/null 2>&1; then \
@@ -38,7 +41,15 @@ run:
 		echo "Virtual environment not found. Running setup first..."; \
 		$(MAKE) setup; \
 	fi
-	$(PYTHON) src/climain.py
+	PYTHONPATH=app $(PYTHON) -m backend.src.climain
+
+dev:
+	@if [ ! -f "$(PYTHON)" ]; then \
+		echo "Virtual environment not found. Running setup first..."; \
+		$(MAKE) setup; \
+	fi
+	@echo "Starting backend API development server..."
+	PYTHONPATH=app $(PYTHON) -m uvicorn backend.main:app --reload --port 8001
 
 test:
 	@if [ ! -f "$(PYTHON)" ]; then \
@@ -46,6 +57,14 @@ test:
 		$(MAKE) setup; \
 	fi
 	$(PYTHON) verify_app.py
+
+web-setup:
+	@echo "Installing frontend Vue.js dependencies..."
+	cd app/web && npm install
+
+web-dev:
+	@echo "Starting frontend Vue.js development server..."
+	cd app/web && npm run dev
 
 clean:
 	@echo "Cleaning workspace..."
