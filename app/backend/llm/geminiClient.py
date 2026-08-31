@@ -1,6 +1,9 @@
-import os
-# pyrefly: ignore [missing-import]
-from google import genai
+try:
+    # pyrefly: ignore [missing-import]
+    from google import genai
+except ImportError:
+    genai = None
+
 # pyrefly: ignore [missing-import]
 from backend.llm.baseClient import BaseLLMClient
 
@@ -12,6 +15,8 @@ class GeminiClient(BaseLLMClient):
         api_key: str | None = None,
         model: str = "gemini-3.6-flash",
     ):
+        if genai is None:
+            raise RuntimeError("google-genai library is not installed in environment.")
         self.client = genai.Client(
             api_key=api_key or os.getenv("GOOGLE_API_KEY")
         )

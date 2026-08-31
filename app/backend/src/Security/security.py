@@ -13,7 +13,10 @@ CYAN = "\033[96m"
 MAGENTA = "\033[95m"
 END = "\033[0m"
 
-ENV_PATH = os.path.abspath(os.path.join(os.path.dirname(__file__), "..", "..", ".env"))
+from pathlib import Path
+
+PROJECT_ROOT = Path(__file__).resolve().parents[4]
+ENV_PATH = str(PROJECT_ROOT / ".env")
 
 # Make sure env is loaded
 load_dotenv(ENV_PATH)

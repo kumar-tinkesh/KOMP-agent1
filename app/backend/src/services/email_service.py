@@ -330,5 +330,9 @@ from backend.src.services.email_service_utils import (
     IMAPAuthenticationError,
     IMAPMailboxError,
     is_social_or_promotional_email,
+    download_email_attachments,
+    get_email_attachments_in_memory,
+    get_email_full_content_in_memory,
+    extract_text_from_attachment,
 )
 

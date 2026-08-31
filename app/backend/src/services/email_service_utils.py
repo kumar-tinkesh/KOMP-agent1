@@ -288,7 +288,7 @@ def download_file_from_google_drive(file_id, dest_path=None):
 
 
 
-def get_email_attachments_in_memory(host, username, password, msg_id, mailbox="INBOX"):
+def get_email_full_content_in_memory(host, username, password, msg_id, mailbox="INBOX"):
     """
     Connects to an IMAP server, fetches a specific email by msg_id,
     extracts all attachments (both MIME attachments and Google Drive links) directly into RAM,
@@ -407,13 +407,35 @@ def get_email_attachments_in_memory(host, username, password, msg_id, mailbox="I
             drive_results = list(executor.map(process_drive_link, drive_links))
 
         attachments = mime_results + drive_results
-        return attachments
+        
+        # Decode subject header
+        subject_header = msg.get("Subject", "")
+        subject_decoded = decode_header(subject_header)[0]
+        subject = subject_decoded[0]
+        if isinstance(subject, bytes):
+            subject = subject.decode(subject_decoded[1] or "utf-8", errors="ignore")
+
+        return {
+            "subject": subject,
+            "from": msg.get("From", ""),
+            "date": msg.get("Date", ""),
+            "body_text": text_body.strip() or html_body.strip(),
+            "attachments": attachments
+        }
 
     finally:
         try:
             mail.logout()
         except:
             pass
+
+
+def get_email_attachments_in_memory(host, username, password, msg_id, mailbox="INBOX"):
+    """
+    Backwards-compatible helper returning attachments list directly.
+    """
+    res = get_email_full_content_in_memory(host, username, password, msg_id, mailbox)
+    return res["attachments"]
 
 
 def download_email_attachments(host, username, password, msg_id, download_dir, mailbox="INBOX"):

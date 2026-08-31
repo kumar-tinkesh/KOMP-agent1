@@ -1,5 +1,5 @@
 # pyrefly: ignore [missing-import]
-from backend.src.Models.models import get_user_by_username
+from backend.src.Models.models import get_user_by_username, get_user_by_id
 # pyrefly: ignore [missing-import]
 from backend.src.Models.modelUtils import get_client_by_user_id
 # pyrefly: ignore [missing-import]
@@ -11,15 +11,24 @@ class AccountDisabledError(Exception):
     pass
 
 
-def authenticate_user(conn, username, password):
+def authenticate_user(conn, username_or_email, password):
     """
     Authenticate a user by validating their password against their PBKDF2 hash.
+    Supports login via Account Username or Email Address.
     If the user is a client, we also check if their account status is active.
     
     Returns a dict session payload on success, or None on invalid credentials.
     Raises AccountDisabledError if the client account is disabled.
     """
-    user = get_user_by_username(conn, username)
+    user = get_user_by_username(conn, username_or_email)
+    if not user:
+        # Fallback: check if input matches a client email address
+        cursor = conn.cursor()
+        cursor.execute("SELECT user_id FROM clients WHERE email = ? LIMIT 1;", (username_or_email,))
+        row = cursor.fetchone()
+        if row:
+            user = get_user_by_id(conn, row["user_id"])
+
     if not user:
         return None
 

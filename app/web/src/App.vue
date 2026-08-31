@@ -118,7 +118,7 @@
 </template>
 
 <script setup>
-import { ref, onMounted } from 'vue';
+import { ref, onMounted, onUnmounted } from 'vue';
 import {
   Sparkles, LogIn, ShieldCheck, FileSearch, Bot,
   CheckCircle2, AlertCircle
@@ -175,7 +175,14 @@ const openAttachmentsAnalyze = (msgId) => {
   activeMsgIdForAnalyze.value = msgId;
 };
 
+const handleUnauthorized = () => {
+  currentUser.value = null;
+  showLoginModal.value = true;
+  addToast({ type: 'warning', message: 'Session expired or invalid. Please sign in again.' });
+};
+
 onMounted(() => {
+  window.addEventListener('auth-unauthorized', handleUnauthorized);
   const storedUser = localStorage.getItem('user');
   const storedToken = localStorage.getItem('token');
   if (storedUser && storedToken) {
@@ -186,6 +193,10 @@ onMounted(() => {
       localStorage.removeItem('token');
     }
   }
+});
+
+onUnmounted(() => {
+  window.removeEventListener('auth-unauthorized', handleUnauthorized);
 });
 </script>
 

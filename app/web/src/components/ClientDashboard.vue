@@ -126,24 +126,25 @@
             </div>
           </div>
 
-          <!-- Attachment Action Toolbar -->
+          <!-- AI Actions Toolbar -->
           <div class="action-bar">
-            <span class="action-title">Attachment Actions:</span>
+            <span class="action-title">AI Actions:</span>
             <div class="action-buttons">
-              <button
-                class="btn btn-secondary btn-sm"
-                @click="$emit('open-attachments-view', selectedEmail.msg_id || selectedEmail.id)"
-              >
-                <FileText :size="16" />
-                <span>View Attachments Text</span>
-              </button>
-
               <button
                 class="btn btn-accent btn-sm"
                 @click="$emit('open-attachments-analyze', selectedEmail.msg_id || selectedEmail.id)"
               >
                 <Sparkles :size="16" />
-                <span>AI Gemini LLM Analysis</span>
+                <span>Summarize AI</span>
+              </button>
+
+              <button
+                v-if="selectedEmail.has_attachment"
+                class="btn btn-secondary btn-sm"
+                @click="$emit('open-attachments-view', selectedEmail.msg_id || selectedEmail.id)"
+              >
+                <FileText :size="16" />
+                <span>View Attachments Text</span>
               </button>
             </div>
           </div>
@@ -326,12 +327,15 @@ onMounted(() => {
   display: grid;
   grid-template-columns: 380px 1fr;
   gap: 20px;
-  min-height: 600px;
+  height: 650px;
+  max-height: calc(100vh - 200px);
 }
 
 .email-list-panel {
   display: flex;
   flex-direction: column;
+  height: 100%;
+  max-height: 650px;
   overflow: hidden;
 }
 
@@ -366,6 +370,27 @@ onMounted(() => {
 .emails-scroll {
   overflow-y: auto;
   flex: 1;
+  max-height: 100%;
+  scrollbar-width: thin;
+  scrollbar-color: rgba(99, 102, 241, 0.5) rgba(15, 23, 42, 0.6);
+}
+
+.emails-scroll::-webkit-scrollbar {
+  width: 7px;
+}
+
+.emails-scroll::-webkit-scrollbar-track {
+  background: rgba(15, 23, 42, 0.6);
+  border-radius: 4px;
+}
+
+.emails-scroll::-webkit-scrollbar-thumb {
+  background: linear-gradient(180deg, var(--primary), #818cf8);
+  border-radius: 4px;
+}
+
+.emails-scroll::-webkit-scrollbar-thumb:hover {
+  background: var(--primary);
 }
 
 .email-item {

@@ -308,9 +308,9 @@ def analyze_attachments(
             detail=f"Failed to decrypt credentials. Super Admin must reset configuration. ({str(e)})"
         )
 
-    # 3. Retrieve attachments in RAM
+    # 3. Retrieve email full content (subject, body, attachments) in RAM
     try:
-        attachments = email_service.get_email_attachments_in_memory(
+        email_data = email_service.get_email_full_content_in_memory(
             host=client["imap_host"],
             username=client["email"],
             password=decrypted_password,
@@ -318,27 +318,26 @@ def analyze_attachments(
             mailbox=client["mailbox"]
         )
     except Exception as e:
-        logger.error(f"Failed to retrieve attachments for email ID '{msg_id}' via IMAP: {e}")
+        logger.error(f"Failed to retrieve email content for ID '{msg_id}' via IMAP: {e}")
         raise HTTPException(
             status_code=status.HTTP_502_BAD_GATEWAY,
-            detail=f"IMAP Server or Extraction Error: {str(e)}"
+            detail=f"IMAP Server Error: {str(e)}"
         )
 
-    if not attachments:
-        return {
-            "email_id": msg_id,
-            "message": "No attachments found to analyze.",
-            "analyzed_count": 0,
-            "results": []
-        }
+    attachments = email_data.get("attachments", [])
+    subject = email_data.get("subject", "")
+    from_val = email_data.get("from", "")
+    date_val = email_data.get("date", "")
+    body_text = email_data.get("body_text", "")
 
-    # 4. Initialize GeminiClient
+    # 4. Initialize configured LLM client (Groq by default, or Azure/Gemini)
     # pyrefly: ignore [missing-import]
-    from llm.geminiClient import GeminiClient
-    llm = GeminiClient()
+    from backend.llm.factory import get_llm_client
+    llm = get_llm_client()
 
-    # 5. Run extraction on each attachment
     results = []
+
+    # 5. Run extraction on each attachment if present
     for item in attachments:
         filename = item["filename"]
         text_content = item["text_content"]
@@ -352,7 +351,6 @@ def analyze_attachments(
             continue
 
         try:
-            # Call generate_structured with our specialized invoice parser prompt
             raw_response = llm.generate_structured(
                 context=text_content,
                 prompt=INVOICE_EXTRACTION_PROMPT
@@ -370,6 +368,32 @@ def analyze_attachments(
                 "status": f"Error: {str(e)}",
                 "extracted_data": None
             })
+
+    # 6. Generate AI Summary for email body text
+    email_context = f"Subject: {subject}\nFrom: {from_val}\nDate: {date_val}\n\nEmail Content:\n{body_text or '(No body text)'}"
+    try:
+        summary_prompt = (
+            "You are an AI Email Analyst. Analyze the provided email message and extract structured details as JSON:\n"
+            "- \"invoice_number\": Any reference, ticket, transaction ID or alert ID\n"
+            "- \"invoice_date\": Date of message or event\n"
+            "- \"billing_period\": Category or context (Banking Alert, Newsletter, Support, etc.)\n"
+            "- \"total_amount_due\": Any monetary amount, debited/credited amount, or 'N/A'\n"
+            "- \"additional_notes\": A clear 2-3 sentence AI summary of the email content and action items.\n"
+            "- \"additional_metadata\": Dict with keys 'Sender', 'Subject', 'Key Details'.\n"
+        )
+        raw_summary = llm.generate_structured(
+            context=email_context,
+            prompt=summary_prompt
+        )
+        summary_json = parse_llm_json(raw_summary)
+        disp_title = f"Email Body Summary ({subject[:35] if subject else 'Email Content'})"
+        results.insert(0, {
+            "filename": disp_title,
+            "status": "Success",
+            "extracted_data": summary_json
+        })
+    except Exception as e:
+        logger.error(f"Error generating AI email body summary: {e}")
 
     return {
         "email_id": msg_id,

@@ -22,6 +22,19 @@ apiClient.interceptors.request.use(
   (error) => Promise.reject(error)
 );
 
+// Interceptor to handle 401 Unauthorized cleanly
+apiClient.interceptors.response.use(
+  (response) => response,
+  (error) => {
+    if (error.response && error.response.status === 401) {
+      localStorage.removeItem('token');
+      localStorage.removeItem('user');
+      window.dispatchEvent(new Event('auth-unauthorized'));
+    }
+    return Promise.reject(error);
+  }
+);
+
 export const api = {
   // 1. Root / System Health
   async getHealth() {
@@ -38,6 +51,26 @@ export const api = {
   // 3. Admin Operations
   async createClient(clientData) {
     const res = await apiClient.post('/admin/clients', clientData);
+    return res.data;
+  },
+
+  async getClients() {
+    const res = await apiClient.get('/admin/clients');
+    return res.data;
+  },
+
+  async getClient(id) {
+    const res = await apiClient.get(`/admin/clients/${id}`);
+    return res.data;
+  },
+
+  async updateClient(id, clientData) {
+    const res = await apiClient.put(`/admin/clients/${id}`, clientData);
+    return res.data;
+  },
+
+  async deleteClient(id) {
+    const res = await apiClient.delete(`/admin/clients/${id}`);
     return res.data;
   },
 

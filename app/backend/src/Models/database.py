@@ -6,8 +6,8 @@ from pathlib import Path
 
 # DB path located at the root of the project workspace
 # Cross-platform compatible path handling
-PROJECT_ROOT = Path(__file__).parent.parent.parent.parent
-DB_PATH = str(PROJECT_ROOT / "mail.db")
+PROJECT_ROOT = Path(__file__).resolve().parents[4]
+DB_PATH = os.getenv("DATABASE_PATH", str(PROJECT_ROOT / "mail.db"))
 
 
 

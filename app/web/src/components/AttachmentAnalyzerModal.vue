@@ -7,8 +7,8 @@
             <Sparkles :size="24" />
           </div>
           <div>
-            <h3>Gemini AI LLM Attachment Extraction</h3>
-            <p class="header-sub">Structured invoice & timesheet parsing for Email ID: <span class="code-text">{{ msgId }}</span></p>
+            <h3>AI Email Summary & Key Extraction</h3>
+            <p class="header-sub">Structured AI email & attachment parsing for Email ID: <span class="code-text">{{ msgId }}</span></p>
           </div>
         </div>
         <button class="icon-btn" @click="$emit('close')">
@@ -19,8 +19,8 @@
       <div class="modal-body">
         <div v-if="loading" class="loading-box">
           <Loader2 :size="36" class="spin icon-accent" />
-          <p>Running Gemini AI LLM extraction on attachments in RAM...</p>
-          <span class="loading-sub">Parsing invoice metadata, contractor hours, hourly rates, and dynamic key-values</span>
+          <p>Generating AI Email Summary & Extracting Key Info...</p>
+          <span class="loading-sub">Parsing email body text, category, metadata, and key action items</span>
         </div>
 
         <div v-else-if="errorMsg" class="error-box">
